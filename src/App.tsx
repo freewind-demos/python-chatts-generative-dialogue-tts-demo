@@ -91,12 +91,14 @@ export default function App() {
     setStatus(voiceId, '准备说话人…')
     await apiPrepare(voiceId)
     setStatus(voiceId, '合成中…')
+    const t0 = performance.now()
     const blob = await apiSynthesize(voiceId, body)
+    const sec = (performance.now() - t0) / 1000
     revokeVoiceAudio(audioUrlsRef.current, voiceId)
     const url = URL.createObjectURL(blob)
     audioUrlsRef.current.set(voiceId, url)
     setAudioReady((prev) => ({ ...prev, [voiceId]: true }))
-    setStatus(voiceId, '完成，可播放')
+    setStatus(voiceId, `完成，可播放（${sec.toFixed(2)}s）`)
     if (refreshList) {
       await loadVoices()
     }
@@ -243,7 +245,6 @@ export default function App() {
           <Input.TextArea
             style={{ marginTop: token.marginXS }}
             rows={5}
-            maxLength={2000}
             showCount
             value={text}
             onChange={(e) => setText(e.target.value)}
@@ -273,6 +274,13 @@ export default function App() {
             ) : null}
           </Spin>
         </Card>
+
+        <Typography.Paragraph type="secondary" style={{ fontSize: token.fontSizeSM }}>
+          Demo 不再限制输入长度；上游 GPT 约{' '}
+          <Typography.Text code>4096</Typography.Text> 位置上下文，长中文常会先触达 token
+          上限，且单段合成吃内存/显存，极长输入可能极慢、OOM 或报错。若失败可缩短或改用上游{' '}
+          <Typography.Text code>split_text</Typography.Text> 分句策略（本 Demo 为稳健默认关掉了分句）。
+        </Typography.Paragraph>
 
         <Typography.Paragraph type="secondary" style={{ fontSize: token.fontSizeSM }}>
           首次请备好 <Typography.Text code>.venv</Typography.Text>。可单独运行{' '}

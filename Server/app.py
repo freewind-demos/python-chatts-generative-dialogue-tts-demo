@@ -53,7 +53,7 @@ app.add_middleware(
 
 class SynthesizeBody(BaseModel):
     voice_id: str = Field(..., min_length=1)
-    text: str = Field(..., min_length=1, max_length=2000)
+    text: str = Field(..., min_length=1)
 
 
 @app.get("/api/voices")
