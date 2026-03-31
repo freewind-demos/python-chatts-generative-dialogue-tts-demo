@@ -1,0 +1,62 @@
+[
+  {
+    "id": "preset-f-bright",
+    "label": "预设 01",
+    "seed": 12041,
+    "note": "标签为本 Demo 自建，非 ChatTTS 官方音色名；听感随种子变化，与「男/女」无绑定。"
+  },
+  {
+    "id": "preset-m-warm",
+    "label": "预设 02",
+    "seed": 28873,
+    "note": ""
+  },
+  {
+    "id": "preset-f-soft",
+    "label": "预设 03",
+    "seed": 39107,
+    "note": ""
+  },
+  {
+    "id": "preset-m-deep",
+    "label": "预设 04",
+    "seed": 44219,
+    "note": ""
+  },
+  {
+    "id": "preset-neutral-01",
+    "label": "预设 05",
+    "seed": 55613,
+    "note": ""
+  },
+  {
+    "id": "preset-f-lively",
+    "label": "预设 06",
+    "seed": 61981,
+    "note": ""
+  },
+  {
+    "id": "preset-m-steady",
+    "label": "预设 07",
+    "seed": 70357,
+    "note": ""
+  },
+  {
+    "id": "preset-neutral-02",
+    "label": "预设 08",
+    "seed": 81429,
+    "note": ""
+  },
+  {
+    "id": "preset-f-gentle",
+    "label": "预设 09",
+    "seed": 91577,
+    "note": ""
+  },
+  {
+    "id": "preset-m-clear",
+    "label": "预设 10",
+    "seed": 102593,
+    "note": ""
+  }
+]

@@ -1,0 +1,6 @@
+/* 页面背景由 App 内 ConfigProvider / token 控制；此处仅兜底 */
+html,
+body,
+#root {
+  min-height: 100%;
+}

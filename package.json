@@ -1,0 +1,29 @@
+{
+  "name": "chattts-generative-dialogue-demo",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "setup": "pnpm install && ./.venv/bin/pip install -U pip && ./.venv/bin/pip install -r Server/requirements.txt",
+    "predev": "pnpm run setup",
+    "dev": "concurrently -k -n api,web -c blue,green \"pnpm run backend\" \"wait-on tcp:127.0.0.1:28491 && vite --host --open\"",
+    "dev:web": "vite --host --open",
+    "build": "tsc && vite build",
+    "preview": "vite preview --host --open",
+    "backend": "cd Server && ../.venv/bin/python -m uvicorn app:app --host 127.0.0.1 --port 28491"
+  },
+  "devDependencies": {
+    "@types/react": "^19.2.14",
+    "@types/react-dom": "^19.2.3",
+    "@vitejs/plugin-react": "^6.0.1",
+    "concurrently": "^9.2.1",
+    "typescript": "~5.9.3",
+    "vite": "^8.0.1",
+    "wait-on": "^9.0.4"
+  },
+  "dependencies": {
+    "antd": "^6.3.5",
+    "react": "^19.2.4",
+    "react-dom": "^19.2.4"
+  }
+}

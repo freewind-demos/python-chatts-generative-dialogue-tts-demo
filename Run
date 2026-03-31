@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# 一体启动：pnpm build → Server/static，再启动 FastAPI（同端口页面 + /api）。
+# 开发（热更新）：pnpm dev（predev → setup，再起 API + Vite）；或 pnpm run dev:web（仅前端）
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+cd "$ROOT"
+
+PY="${ROOT}/.venv/bin/python"
+if [[ ! -x "$PY" ]]; then
+  echo "未找到 ${PY}。请先: python3.10 -m venv .venv && pnpm run setup" >&2
+  exit 1
+fi
+
+if ! command -v pnpm >/dev/null 2>&1; then
+  echo "请先安装 pnpm: https://pnpm.io/installation" >&2
+  exit 1
+fi
+
+echo ">> 依赖 + 构建前端 (setup → Server/static) …"
+pnpm run setup
+pnpm run build
+
+echo ">> 下载 / 检查模型到 ${ROOT}/models …"
+"$PY" "${ROOT}/Server/download_models.py" --asset-dir "${ROOT}/models"
+
+HOST="${HOST:-127.0.0.1}"
+PORT="${PORT:-28491}"
+echo ">> 启动 API + 静态页 http://${HOST}:${PORT}/"
+if [[ "$(uname -s)" == "Darwin" ]]; then
+  sleep 1 && open "http://${HOST}:${PORT}/" &
+fi
+cd "${ROOT}/Server"
+exec "$PY" -m uvicorn app:app --host "$HOST" --port "$PORT"

@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import sys
+from pathlib import Path
 
 
 def save_wav(path: str, wav, sample_rate: int = 24000) -> None:
@@ -24,8 +25,18 @@ def save_wav(path: str, wav, sample_rate: int = 24000) -> None:
         torchaudio.save(path, arr.squeeze(0), sample_rate)
 
 
+def _default_asset_dir() -> Path:
+    return Path(__file__).resolve().parent.parent / "models"
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="ChatTTS local demo")
+    parser.add_argument(
+        "--asset-dir",
+        type=Path,
+        default=_default_asset_dir(),
+        help="Folder with ChatTTS asset/ weights (default: <repo>/models)",
+    )
     parser.add_argument(
         "--text",
         action="append",
@@ -46,7 +57,7 @@ def main() -> int:
     args = parser.parse_args()
 
     texts = args.texts or [
-        "今天天气不错，我们试试中英文 mixed sentence：Hello world。",
+        "今天天气不错，我们试试中英文 mixed sentence，Hello world。",
         "ChatTTS targets dialogue-style prosody; longer texts may take a while on CPU.",
     ]
 
@@ -54,20 +65,24 @@ def main() -> int:
         import ChatTTS
         import torch
     except ImportError:
-        print("Install deps: pip install -r requirements.txt", file=sys.stderr)
+        print("Install deps: cd Server && pip install -r requirements.txt", file=sys.stderr)
         return 1
 
     _ = torch  # silence linters if torch only used in ChatTTS internals
 
-    chat = ChatTTS.Chat()
-    chat.load(compile=args.compile)
+    asset_dir = Path(args.asset_dir).expanduser().resolve()
+    asset_dir.mkdir(parents=True, exist_ok=True)
 
-    wavs = chat.infer(texts)
+    chat = ChatTTS.Chat()
+    ok = chat.load(compile=args.compile, custom_path=str(asset_dir))
+    if not ok:
+        print("chat.load() failed (missing assets or download error).", file=sys.stderr)
+        return 1
+
+    wavs = chat.infer(texts, skip_refine_text=True, split_text=False)
     if not wavs:
         print("infer() returned empty", file=sys.stderr)
         return 1
-
-    from pathlib import Path
 
     out_dir = Path(args.output_dir)
     out_dir.mkdir(parents=True, exist_ok=True)

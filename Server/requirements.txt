@@ -1,0 +1,11 @@
+# numba>=0.60 在 PyPI 上往往无 macOS x86_64 wheel，Intel Mac 会走源码编译并失败；0.59.1 仍有 x86_64 轮子。
+numba==0.59.1
+# PyPI 上 Intel Mac 常见最高 torch 为 2.2.x；transformers 5.x 要求 torch>=2.4 会导致 import 失败。
+# 4.46+ 与 ChatTTS 0.2.x 的 Llama 生成路径不兼容，常见报错：narrow(): length must be non-negative。
+transformers==4.44.2
+requests
+ChatTTS>=0.2.0
+torch
+torchaudio
+fastapi>=0.110
+uvicorn[standard]>=0.29

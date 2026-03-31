@@ -1,5 +1,10 @@
 .venv/
 venv/
 __pycache__/
+node_modules/
+Server/__pycache__/
+Server/static/
+models/
+output/
 *.wav
 *.mp3
