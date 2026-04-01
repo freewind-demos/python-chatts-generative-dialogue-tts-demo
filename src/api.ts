@@ -1,3 +1,5 @@
+import type { SynthesizeOptionsPayload } from './synthOptions'
+
 export type VoiceDto = {
   id: string
   label: string
@@ -32,11 +34,15 @@ export async function apiPrepare(voiceId: string): Promise<void> {
   }
 }
 
-export async function apiSynthesize(voiceId: string, text: string): Promise<Blob> {
+export async function apiSynthesize(
+  voiceId: string,
+  text: string,
+  options: SynthesizeOptionsPayload,
+): Promise<Blob> {
   const r = await fetch('/api/synthesize', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ voice_id: voiceId, text }),
+    body: JSON.stringify({ voice_id: voiceId, text, options }),
   })
   if (!r.ok) {
     const err = (await r.json().catch(() => ({}))) as ApiErrorBody

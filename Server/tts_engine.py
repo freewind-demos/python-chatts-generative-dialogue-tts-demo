@@ -9,6 +9,7 @@ import re
 import threading
 import tempfile
 from contextlib import contextmanager
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -136,25 +137,74 @@ def _wav_tensor(wav) -> torch.Tensor:
     return arr
 
 
-def synthesize_wav_bytes(text: str, spk_emb: str, infer_seed: int | None = None) -> bytes:
+@dataclass(frozen=True)
+class SynthesisOptions:
+    """与 ChatTTS infer / InferCodeParams / RefineTextParams 对齐的 Web 可调项。"""
+
+    speed_level: int = 5
+    temperature: float = 0.3
+    top_p: float = 0.7
+    top_k: int = 20
+    repetition_penalty: float = 1.05
+    max_new_token: int = 8192
+    min_new_token: int = 0
+    skip_refine_text: bool = True
+    split_text: bool = False
+    max_split_batch: int = 4
+    do_text_normalization: bool = True
+    do_homophone_replacement: bool = True
+    lang: str | None = None
+    refine_temperature: float = 0.7
+    refine_top_p: float = 0.7
+    refine_top_k: int = 20
+    refine_repetition_penalty: float = 1.0
+    refine_max_new_token: int = 384
+    refine_prompt: str = ""
+
+
+def synthesize_wav_bytes(
+    text: str,
+    spk_emb: str,
+    infer_seed: int | None = None,
+    options: SynthesisOptions | None = None,
+) -> bytes:
+    opts = options or SynthesisOptions()
     text = sanitize_for_chattts(text)
     chat = get_chat()
     # WebUI 将「Audio Seed」同时用于 sample_random_speaker 与 InferCodeParams.manual_seed
+    prompt = f"[speed_{int(opts.speed_level)}]"
     params_infer = chat.InferCodeParams(
         spk_emb=spk_emb,
+        prompt=prompt,
         show_tqdm=False,
+        max_new_token=int(opts.max_new_token),
+        min_new_token=int(opts.min_new_token),
+        temperature=float(opts.temperature),
+        top_P=float(opts.top_p),
+        top_K=int(opts.top_k),
+        repetition_penalty=float(opts.repetition_penalty),
         **({"manual_seed": int(infer_seed)} if infer_seed is not None else {}),
     )
-    params_refine = chat.RefineTextParams(show_tqdm=False)
+    params_refine = chat.RefineTextParams(
+        show_tqdm=False,
+        prompt=opts.refine_prompt or "",
+        temperature=float(opts.refine_temperature),
+        top_P=float(opts.refine_top_p),
+        top_K=int(opts.refine_top_k),
+        repetition_penalty=float(opts.refine_repetition_penalty),
+        max_new_token=int(opts.refine_max_new_token),
+    )
     with _infer_lock:
-        # skip_refine_text：避免部分环境下 refine 阶段 GPT narrow 报负长度；
-        # split_text=False：避免多段 + spk_smp 采样路径上的边界情况。
         wavs = chat.infer(
             [text],
             params_infer_code=params_infer,
             params_refine_text=params_refine,
-            skip_refine_text=True,
-            split_text=False,
+            skip_refine_text=bool(opts.skip_refine_text),
+            split_text=bool(opts.split_text),
+            max_split_batch=int(opts.max_split_batch),
+            do_text_normalization=bool(opts.do_text_normalization),
+            do_homophone_replacement=bool(opts.do_homophone_replacement),
+            lang=opts.lang,
         )
     if not wavs:
         raise RuntimeError("infer() returned no audio")
@@ -172,6 +222,11 @@ def synthesize_wav_bytes(text: str, spk_emb: str, infer_seed: int | None = None)
         Path(tmp_path).unlink(missing_ok=True)
 
 
-def synthesize_for_voice(voice_id: str, seed: int, text: str) -> bytes:
+def synthesize_for_voice(
+    voice_id: str,
+    seed: int,
+    text: str,
+    options: SynthesisOptions | None = None,
+) -> bytes:
     emb = ensure_voice_embedding(voice_id, seed)
-    return synthesize_wav_bytes(text, emb, infer_seed=int(seed))
+    return synthesize_wav_bytes(text, emb, infer_seed=int(seed), options=options)

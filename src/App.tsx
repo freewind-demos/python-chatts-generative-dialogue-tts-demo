@@ -13,6 +13,8 @@ import {
 } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import { apiPrepare, apiSynthesize, fetchVoices, type VoiceDto } from './api'
+import { SynthOptionsPanel } from './SynthOptionsPanel'
+import { DEFAULT_SYNTH_OPTIONS, type SynthesizeOptionsPayload } from './synthOptions'
 
 const defaultText =
   '你好，这是网页版 ChatTTS 试听。今天天气不错，我们试试中英文 mixed sentence，Hello world。'
@@ -43,6 +45,9 @@ export default function App() {
   const [listLoading, setListLoading] = useState(true)
   const [batchRunning, setBatchRunning] = useState(false)
   const [busyVoiceId, setBusyVoiceId] = useState<string | null>(null)
+  const [synthOpts, setSynthOpts] = useState<SynthesizeOptionsPayload>(() => ({
+    ...DEFAULT_SYNTH_OPTIONS,
+  }))
 
   const loadVoices = useCallback(async () => {
     const list = await fetchVoices()
@@ -92,7 +97,7 @@ export default function App() {
     await apiPrepare(voiceId)
     setStatus(voiceId, '合成中…')
     const t0 = performance.now()
-    const blob = await apiSynthesize(voiceId, body)
+    const blob = await apiSynthesize(voiceId, body, synthOpts)
     const sec = (performance.now() - t0) / 1000
     revokeVoiceAudio(audioUrlsRef.current, voiceId)
     const url = URL.createObjectURL(blob)
@@ -222,7 +227,7 @@ export default function App() {
   return (
     <div
       style={{
-        maxWidth: 832,
+        maxWidth: 960,
         margin: '0 auto',
         padding: token.paddingLG,
         minHeight: '100vh',
@@ -250,6 +255,8 @@ export default function App() {
             onChange={(e) => setText(e.target.value)}
           />
         </div>
+
+        <SynthOptionsPanel value={synthOpts} onChange={setSynthOpts} token={token} />
 
         <Space align="center" wrap>
           <Button type="primary" loading={batchRunning} onClick={() => void onSynthAll()}>
